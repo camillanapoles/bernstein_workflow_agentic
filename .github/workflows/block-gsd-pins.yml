@@ -1,0 +1,164 @@
+name: block-gsd-pins
+
+# Lego block (ADR 0006): the five GSD pins smoke (ADR 0003/0004/0005) as a
+# reusable workflow. Callers: gsd.yml (push to main) and pr-gate.yml (PRs,
+# only when the plan matrix says GSD inputs changed). Installed prefixes
+# (Pi/Atlas/Browser) and the npm cache are blocks keyed by the sha256 of
+# their inputs (pin files + bootstrap); each block is saved only after a
+# green run, and every version is re-verified against its pin after any
+# restore — cache accelerates, pins remain the truth.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+
+      - name: Restore npm cache block (cache by pin sha256)
+        id: npmcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('.agents/gsd-core.version', '.agents/gsd-pi.version', '.agents/gsd-path.version', '.agents/gsd-atlas.version', '.agents/gsd-browser.version', 'scripts/bootstrap-gsd.sh') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+
+      - name: GSD Core local install smoke (pinned)
+        run: |
+          TAG="$(head -n 1 .agents/gsd-core.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          npx --yes "@opengsd/gsd-core@$VER" --claude --local
+          HAVE="$(cat .claude/gsd-core/VERSION)"
+          echo "payload VERSION=$HAVE pin=$VER"
+          test "$HAVE" = "$VER"
+
+      - name: Restore GSD Pi prefix block (cache by pin sha256)
+        id: picache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/gsd-pi
+          key: gsd-pi-${{ runner.os }}-${{ hashFiles('.agents/gsd-pi.version', 'scripts/bootstrap-gsd.sh') }}
+          restore-keys: |
+            gsd-pi-${{ runner.os }}-
+
+      - name: GSD Pi install (pinned, on cache miss)
+        if: steps.picache.outputs.cache-hit != 'true'
+        run: |
+          TAG="$(head -n 1 .agents/gsd-pi.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          npm install -g --prefix /tmp/gsd-pi --ignore-scripts --no-audit --no-fund "@opengsd/gsd-pi@$VER"
+
+      - name: GSD Pi version check (pinned)
+        run: |
+          TAG="$(head -n 1 .agents/gsd-pi.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          HAVE="$(/tmp/gsd-pi/bin/gsd --version | tail -n 1 | tr -d '[:space:]')"
+          echo "gsd --version=$HAVE pin=$VER"
+          test "$HAVE" = "$VER"
+
+      - name: GSD Path local install smoke (pinned)
+        run: |
+          TAG="$(head -n 1 .agents/gsd-path.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          npx --yes "@opengsd/gsd-path@$VER" --claude --local
+          HAVE="$(cat .claude/skills/gsd-path/VERSION | tr -d '[:space:]')"
+          echo "payload VERSION=$HAVE pin=$VER"
+          test "$HAVE" = "$VER"
+
+      - name: Restore GSD Atlas prefix block (cache by pin sha256)
+        id: atlascache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/gsd-atlas
+          key: gsd-atlas-${{ runner.os }}-${{ hashFiles('.agents/gsd-atlas.version', 'scripts/bootstrap-gsd.sh') }}
+          restore-keys: |
+            gsd-atlas-${{ runner.os }}-
+
+      - name: GSD Atlas install (pinned, on cache miss)
+        if: steps.atlascache.outputs.cache-hit != 'true'
+        run: |
+          TAG="$(head -n 1 .agents/gsd-atlas.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          npm install -g --prefix /tmp/gsd-atlas --no-audit --no-fund "@opengsd/gsd-atlas@$VER"
+
+      - name: GSD Atlas version + lang check (pinned)
+        run: |
+          TAG="$(head -n 1 .agents/gsd-atlas.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          OUT="$(/tmp/gsd-atlas/bin/gsd-atlas --version)"
+          echo "gsd-atlas --version output: $OUT (pin=$VER)"
+          echo "$OUT" | grep -qF "$VER"
+          /tmp/gsd-atlas/bin/gsd-atlas lang list
+
+      - name: Restore GSD Browser prefix block (cache by pin sha256)
+        id: browsercache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/gsd-browser
+          key: gsd-browser-${{ runner.os }}-${{ hashFiles('.agents/gsd-browser.version', 'scripts/bootstrap-gsd.sh') }}
+          restore-keys: |
+            gsd-browser-${{ runner.os }}-
+
+      - name: GSD Browser full install (pinned, on cache miss)
+        if: steps.browsercache.outputs.cache-hit != 'true'
+        run: |
+          TAG="$(head -n 1 .agents/gsd-browser.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          npm install -g --prefix /tmp/gsd-browser --no-audit --no-fund "@opengsd/gsd-browser@$VER"
+
+      - name: GSD Browser version check (pinned)
+        run: |
+          TAG="$(head -n 1 .agents/gsd-browser.version | tr -d '[:space:]')"
+          VER="${TAG#v}"
+          OUT="$(/tmp/gsd-browser/bin/gsd-browser --version)"
+          echo "gsd-browser --version output: $OUT (pin=$VER)"
+          echo "$OUT" | grep -qF "$VER"
+
+      - name: GSD verify matrix (pins vs installed)
+        env:
+          PI_PREFIX: /tmp/gsd-pi
+          ATLAS_PREFIX: /tmp/gsd-atlas
+          BROWSER_PREFIX: /tmp/gsd-browser
+        run: bash scripts/verify-gsd.sh
+
+      - name: Save npm cache block (green runs only, cache misses only)
+        if: success() && steps.npmcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('.agents/gsd-core.version', '.agents/gsd-pi.version', '.agents/gsd-path.version', '.agents/gsd-atlas.version', '.agents/gsd-browser.version', 'scripts/bootstrap-gsd.sh') }}
+
+      - name: Save GSD Pi prefix block
+        if: success() && steps.picache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/gsd-pi
+          key: gsd-pi-${{ runner.os }}-${{ hashFiles('.agents/gsd-pi.version', 'scripts/bootstrap-gsd.sh') }}
+
+      - name: Save GSD Atlas prefix block
+        if: success() && steps.atlascache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/gsd-atlas
+          key: gsd-atlas-${{ runner.os }}-${{ hashFiles('.agents/gsd-atlas.version', 'scripts/bootstrap-gsd.sh') }}
+
+      - name: Save GSD Browser prefix block
+        if: success() && steps.browsercache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/gsd-browser
+          key: gsd-browser-${{ runner.os }}-${{ hashFiles('.agents/gsd-browser.version', 'scripts/bootstrap-gsd.sh') }}

@@ -1,0 +1,20 @@
+name: living-docs
+
+# Push-to-main caller of the living-docs lego block (ADR 0006). PRs are
+# gated by pr-gate.yml, which calls the same block only when its inputs
+# changed. Green runs here are what build the reusable binary block.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: living-docs-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/block-living-docs.yml

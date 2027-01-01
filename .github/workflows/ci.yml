@@ -352,9 +352,13 @@ jobs:
         run: git remote set-head origin -a
       - name: Assert .sdd is not tracked
         run: |
-          TRACKED="$(git ls-files '.sdd')"
+          # Runtime state under .sdd/ must never be tracked. Sole exception:
+          # curated agents-md overlays (.sdd/agents-md/*.md) — configuration
+          # consumed by `bernstein agents-md sync`, not runtime state
+          # (foundation/adr/0002).
+          TRACKED="$(git ls-files '.sdd' ':(exclude).sdd/agents-md/*.md')"
           if [ -n "$TRACKED" ]; then
-            echo "::error::.sdd must never be committed to git"
+            echo "::error::.sdd must never be committed to git (except .sdd/agents-md/*.md overlays)"
             printf '%s\n' "$TRACKED"
             exit 1
           fi
@@ -1678,7 +1682,9 @@ jobs:
       - name: Purge tracked .sdd files
         if: steps.loop_check.outputs.skip != 'true'
         run: |
-          TRACKED="$(git ls-files '.sdd')"
+          # Same carve-out as the assert step above: agents-md overlays
+          # (.sdd/agents-md/*.md) are tracked configuration, never purge.
+          TRACKED="$(git ls-files '.sdd' ':(exclude).sdd/agents-md/*.md')"
           if [ -n "$TRACKED" ]; then
             echo "$TRACKED" | xargs git rm --cached --
           fi

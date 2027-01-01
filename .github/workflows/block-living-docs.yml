@@ -1,0 +1,94 @@
+name: block-living-docs
+
+# Lego block (ADR 0006): the Living Docs hard gate as a reusable workflow.
+# Callers: living-docs.yml (push to main) and pr-gate.yml (PRs, only when
+# the plan matrix says docs/corpus/hooks changed). The pinned binary is a
+# cache block keyed by the sha256 of its inputs (the pin file); a restore
+# is always re-verified against the pin before use, and the block is only
+# saved back after a fully green run — so reused blocks trace to green main.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
+
+      - name: Advisory fallback check (no network needed)
+        run: python3 scripts/check-bundle-fallback.py foundation
+
+      - name: Restore living-docs binary block (cache by pin sha256)
+        id: ldcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/living-docs-bin/living-docs
+          key: living-docs-${{ runner.os }}-${{ hashFiles('.agents/living-docs.version') }}
+          restore-keys: |
+            living-docs-${{ runner.os }}-
+
+      - name: Install pinned living-docs binary (on cache miss)
+        if: steps.ldcache.outputs.cache-hit != 'true'
+        run: |
+          TAG="$(head -n 1 .agents/living-docs.version | tr -d '[:space:]')"
+          ASSET="living-docs-x86_64-unknown-linux-gnu"
+          mkdir -p "$HOME/.local/bin" /tmp/living-docs-install "${{ runner.temp }}/living-docs-bin"
+          # Verify under the asset's ORIGINAL name (the .sha256 lists it);
+          # renaming before `sha256sum -c` was the first-run CI failure
+          # (run 52568596990) — recorded in docs/research/0001.
+          curl -fsSL --retry 3 -o "/tmp/living-docs-install/$ASSET" \
+            "https://github.com/ejklock/living-docs-skill/releases/download/${TAG}/${ASSET}"
+          curl -fsSL --retry 3 -o "/tmp/living-docs-install/$ASSET.sha256" \
+            "https://github.com/ejklock/living-docs-skill/releases/download/${TAG}/${ASSET}.sha256"
+          (cd /tmp/living-docs-install && sha256sum -c "$ASSET.sha256")
+          install -m 0755 "/tmp/living-docs-install/$ASSET" "$HOME/.local/bin/living-docs"
+          install -m 0755 "/tmp/living-docs-install/$ASSET" "${{ runner.temp }}/living-docs-bin/living-docs"
+
+      - name: Materialize cached binary onto the PATH location
+        if: steps.ldcache.outputs.cache-hit == 'true'
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "${{ runner.temp }}/living-docs-bin/living-docs" "$HOME/.local/bin/living-docs"
+
+      - name: Put living-docs on PATH and verify against the pin
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          TAG="$(head -n 1 .agents/living-docs.version | tr -d '[:space:]')"
+          OUT="$(living-docs --version)"
+          echo "living-docs --version: $OUT (pin=$TAG)"
+          echo "$OUT" | grep -qF "${TAG#v}"
+
+      - name: Full living-docs check
+        # On failure, mirror the report into workflow annotations so the
+        # violations are readable without opening raw job logs.
+        run: |
+          set +e
+          OUT="$(living-docs check --advisories --plain foundation 2>&1)"
+          CODE=$?
+          echo "$OUT"
+          {
+            echo "### living-docs check (exit $CODE)"
+            echo '```'
+            echo "$OUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CODE" -ne 0 ]; then
+            echo "$OUT" | head -n 45 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::$line"
+            done
+            exit "$CODE"
+          fi
+
+      - name: Save living-docs binary block (green runs only)
+        if: success() && steps.ldcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/living-docs-bin/living-docs
+          key: living-docs-${{ runner.os }}-${{ hashFiles('.agents/living-docs.version') }}

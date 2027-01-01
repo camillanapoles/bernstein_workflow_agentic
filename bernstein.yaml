@@ -39,6 +39,10 @@ quality_gates:
 context_files:
 - docs/architecture/DESIGN.md
 - CLAUDE.md
+# Harness foundation constitution (arena-pattern: Living Docs + GSD +
+# lego PR gate). Bernstein-spawned agents inherit the harness rules and
+# the bundle-at-foundation/ adaptation from this file.
+- foundation/constitution.md
 agency:
   path: ${BERNSTEIN_AGENCY_PATH:-./external/agency-agents}  # replace with your agency-agents clone path
 # OTLP exporter with OpenTelemetry GenAI semantic conventions.

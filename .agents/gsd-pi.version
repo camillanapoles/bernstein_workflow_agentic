@@ -1,0 +1,4 @@
+v1.24.2
+commit: 2d7848c883b2ae2aea88efc8c5e3403a444acfdf
+source: https://github.com/open-gsd/gsd-pi.git
+package: @opengsd/gsd-pi@1.24.2
