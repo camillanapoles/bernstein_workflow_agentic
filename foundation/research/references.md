@@ -16,6 +16,15 @@ timestamp: 2027-01-01T00:00:00Z
 ARENA-PATTERN (camillanapoles). **arena-pattern — gsd + github workflow**: reusable template for agentic development environments (Living Docs governance, five pinned GSD tools, lego-block PR gate). Available at: https://github.com/camillanapoles/arena-pattern. Accessed on: 2027-01-01.
 — cited in: [0001-arena-pattern-harness-survey](0001-arena-pattern-harness-survey.md)
 
+BERNSTEIN (sipyourdrink-ltd). **Bernstein upstream repository**: deterministic multi-agent CLI orchestration; this workspace was seeded from its `v3.7.1` commit `bcdc278` (2026-07-18). Available at: https://github.com/sipyourdrink-ltd/bernstein. Accessed on: 2027-01-01.
+— cited in: [0002-upstream-bernstein-comparison-across-milestones](0002-upstream-bernstein-comparison-across-milestones.md)
+
+BERNSTEIN MILESTONES (sipyourdrink-ltd). **Upstream GitHub milestones**: closed version milestones from `v3.5.0` to `v4.1.0` plus the open Docs/website/community and Unscheduled milestones; none of this metadata exists in this copy. Available at: https://github.com/sipyourdrink-ltd/bernstein/milestones. Accessed on: 2027-01-01.
+— cited in: [0002-upstream-bernstein-comparison-across-milestones](0002-upstream-bernstein-comparison-across-milestones.md)
+
+BERNSTEIN RELEASES (sipyourdrink-ltd). **Upstream GitHub releases**: 168 published releases up to `v4.1.3`; this copy carries imported tags only, up to `v3.7.1`. Available at: https://github.com/sipyourdrink-ltd/bernstein/releases. Accessed on: 2027-01-01.
+— cited in: [0002-upstream-bernstein-comparison-across-milestones](0002-upstream-bernstein-comparison-across-milestones.md)
+
 GSD-ATLAS (open-gsd). **GSD Atlas — alpha codebase map**: CLI, MCP and skill serving cited answers from a derived, regenerable index. Available at: https://github.com/open-gsd/gsd-atlas. Accessed on: 2027-01-01.
 — cited in: [0001-arena-pattern-harness-survey](0001-arena-pattern-harness-survey.md)
 
