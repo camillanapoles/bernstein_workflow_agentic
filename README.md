@@ -378,6 +378,36 @@ Editor extensions: [VS Marketplace](https://marketplace.visualstudio.com/items?i
 - **Fuzzing.** ClusterFuzzLite config at `.clusterfuzzlite/` plus a `cifuzz-pr` workflow (`.github/workflows/cifuzz-pr.yml`) provide an OSSF-recognized fuzzing harness on top of the existing Hypothesis property-test suite.
 - **Vulnerability disclosure.** See [SECURITY.md](SECURITY.md).
 
+## agentic harness foundation
+
+This workspace's own agent work is governed by the
+[arena-pattern](https://github.com/camillanapoles/arena-pattern) harness,
+installed at the repo root and configured for Bernstein's surfaces: a
+Living Docs decision bundle at `foundation/` (constitution → ADRs →
+issues → research, architecture views, and glossary; `docs/` remains the
+MkDocs site), vendored skills under `.agents/skills/`, the five pinned
+GSD tools (one pin file per tool under `.agents/`), a composite
+pre-commit hook (pre-commit framework delegation plus the doc-gate), and
+the lego-block PR gate in `.github/workflows/pr-gate.yml`. Bernstein
+spawns inherit the constitution via `bernstein.yaml` context files.
+
+Bootstrap and verify on a fresh clone:
+
+```bash
+scripts/bootstrap-living-docs.sh   # pinned Living Docs binary + hooks (fail-open offline)
+scripts/bootstrap-gsd.sh           # the five pinned GSD tools, on demand
+scripts/verify-gsd.sh              # pin-vs-installed matrix
+python3 scripts/check-bundle-fallback.py foundation
+```
+
+The harness section of the generated agent surfaces (`AGENTS.md` and
+siblings) is authored once in `.sdd/agents-md/arena-pattern-harness.md`
+and materialised by `bernstein agents-md sync` — never hand-edit the
+generated files. Rationale and evidence:
+[`foundation/adr/0001-adopt-arena-pattern-harness-at-foundation-bundle.md`](foundation/adr/0001-adopt-arena-pattern-harness-at-foundation-bundle.md)
+and
+[`foundation/research/0001-arena-pattern-harness-survey.md`](foundation/research/0001-arena-pattern-harness-survey.md).
+
 ## contributing
 
 PRs welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and code style.

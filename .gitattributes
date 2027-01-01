@@ -1,0 +1,3 @@
+# Living Docs: union-merge derived indexes (two branches adding records merge
+# cleanly; `living-docs manage index` repairs any duplicate rows afterwards).
+foundation/**/index.md merge=union

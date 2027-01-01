@@ -1,0 +1,161 @@
+name: pr-gate
+
+# PR monitoring + gate (ADR 0006): plan (changed-only matrix) -> lego
+# blocks (living-docs / gsd-pins, only when their inputs changed) ->
+# gate (single verdict comment, updated in place) -> automerge opt-in
+# (label `automerge`, same-repo non-draft PRs only, merge commit).
+# Blocks are built from green main and reused via sha256-keyed caches;
+# this workflow itself is the required status check to protect main with.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      living_docs: ${{ steps.matrix.outputs.living_docs }}
+      gsd: ${{ steps.matrix.outputs.gsd }}
+      files: ${{ steps.matrix.outputs.files }}
+      ld_pin: ${{ steps.matrix.outputs.ld_pin }}
+      gsd_pins: ${{ steps.matrix.outputs.gsd_pins }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Changed-only matrix (plan)
+        id: matrix
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          CHANGED="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          echo "changed files:"; echo "$CHANGED"
+          LD=false; GSD=false; COUNT=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            COUNT=$((COUNT + 1))
+            case "$f" in
+              foundation/*|.sdd/agents-md/*|AGENTS.md|CLAUDE.md|CONVENTIONS.md|.cursor/rules/*|README.md|.living-docs/*|.agents/skills/*|.githooks/*|.claude/settings.json|.gitattributes|scripts/check-bundle-fallback.py|.agents/living-docs.version|scripts/bootstrap-living-docs.sh) LD=true ;;
+            esac
+            case "$f" in
+              scripts/bootstrap-gsd.sh|scripts/verify-gsd.sh|.agents/gsd-*.version) GSD=true ;;
+            esac
+            case "$f" in
+              .github/workflows/*) LD=true; GSD=true ;;
+            esac
+          done <<< "$CHANGED"
+          # Floor: the living-docs block is cheap; never run zero blocks.
+          if [ "$LD" = false ] && [ "$GSD" = false ]; then LD=true; fi
+          echo "living_docs=$LD" >> "$GITHUB_OUTPUT"
+          echo "gsd=$GSD" >> "$GITHUB_OUTPUT"
+          echo "files=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "ld_pin=$(head -n 1 .agents/living-docs.version | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          PINS=""
+          for t in core pi path atlas browser; do
+            PINS="$PINS $t@$(head -n 1 ".agents/gsd-$t.version" | tr -d '[:space:]')"
+          done
+          echo "gsd_pins=$PINS" >> "$GITHUB_OUTPUT"
+
+  living-docs:
+    name: living-docs block
+    needs: plan
+    if: needs.plan.outputs.living_docs == 'true'
+    uses: ./.github/workflows/block-living-docs.yml
+
+  gsd:
+    name: gsd-pins block
+    needs: plan
+    if: needs.plan.outputs.gsd == 'true'
+    uses: ./.github/workflows/block-gsd-pins.yml
+
+  gate:
+    name: gate
+    needs: [plan, living-docs, gsd]
+    # A plan cancelled by concurrency supersession must not flicker the
+    # verdict comment to FAIL — the surviving run owns the comment.
+    if: always() && needs.plan.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    env:
+      LD_RESULT: ${{ needs.living-docs.result }}
+      GSD_RESULT: ${{ needs.gsd.result }}
+      PLAN_RESULT: ${{ needs.plan.result }}
+      LD_RUN: ${{ needs.plan.outputs.living_docs }}
+      GSD_RUN: ${{ needs.plan.outputs.gsd }}
+      FILES: ${{ needs.plan.outputs.files }}
+      LD_PIN: ${{ needs.plan.outputs.ld_pin }}
+      GSD_PINS: ${{ needs.plan.outputs.gsd_pins }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Verdict + single PR comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const bad = (r) => r === 'failure' || r === 'cancelled';
+            const verdict = (bad(process.env.PLAN_RESULT) || bad(process.env.LD_RESULT) || bad(process.env.GSD_RESULT)) ? 'FAIL' : 'PASS';
+            const icon = verdict === 'PASS' ? '✅' : '❌';
+            const row = (name, run, result, tags) =>
+              `| ${name} | ${run === 'true' ? 'ran' : 'skipped (inputs unchanged)'} | ${result} | ${tags} |`;
+            const body = [
+              '<!-- bernstein-foundation:pr-gate -->',
+              `### ${icon} PR gate: **${verdict}** (ADR 0006)`,
+              '',
+              `${process.env.FILES} file(s) changed vs base; blocks run only on their changed inputs.`,
+              '',
+              '| Block | Decision | Result | Lib tags |',
+              '|---|---|---|---|',
+              row('living-docs', process.env.LD_RUN, process.env.LD_RESULT, `living-docs@${process.env.LD_PIN}`),
+              row('gsd-pins', process.env.GSD_RUN, process.env.GSD_RESULT, process.env.GSD_PINS.trim()),
+              '',
+              `Run: ${process.env.RUN_URL}`,
+              verdict === 'PASS'
+                ? 'Gate green. With the `automerge` label on a same-repo, non-draft PR, this merges automatically (merge commit).'
+                : 'Gate red — fix the failing block above; this comment updates in place on the next run.',
+              '',
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find(c => c.body && c.body.includes('<!-- bernstein-foundation:pr-gate -->'));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+            if (verdict === 'FAIL') { core.setFailed('pr-gate verdict: FAIL'); }
+
+  automerge:
+    name: automerge
+    needs: gate
+    if: >-
+      ${{ !github.event.pull_request.draft &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          contains(github.event.pull_request.labels.*.name, 'automerge') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge (opt-in label, gate green)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr merge "$PR_NUMBER" --merge --repo "$GITHUB_REPOSITORY"

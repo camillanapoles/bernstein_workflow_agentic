@@ -21,6 +21,8 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/bernstein-issues-decompose.yml | Bernstein Issue Decompose | issues | {"cancel-in-progress": "true", "group": "bernstein-decompose-${{ github.event.issue.number }}"} | 4 |
 | .github/workflows/bernstein-pr-review.yml | Bernstein PR Review | pull_request | {"cancel-in-progress": "true", "group": "bernstein-pr-${{ github.event.pull_request.number }}"} | 1 |
 | .github/workflows/bisect-on-red.yml | Bisect on Red | workflow_call | - | 1 |
+| .github/workflows/block-gsd-pins.yml | block-gsd-pins | workflow_call | - | 1 |
+| .github/workflows/block-living-docs.yml | block-living-docs | workflow_call | - | 1 |
 | .github/workflows/branch-protection-audit.yml | Branch protection audit | schedule, workflow_dispatch | {"cancel-in-progress": "true", "group": "branch-protection-audit-${{ github.ref }}"} | 1 |
 | .github/workflows/ci-gate-stub.yml | CI gate stub | pull_request | {"cancel-in-progress": "true", "group": "ci-gate-stub-${{ github.event.pull_request.number \|\| github.ref }}"} | 1 |
 | .github/workflows/ci-macos-nightly.yml | CI (macOS nightly) | push, schedule, workflow_dispatch | {"cancel-in-progress": "true", "group": "ci-macos-nightly-${{ github.workflow }}-${{ github.ref }}"} | 2 |
@@ -44,9 +46,11 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/flake-quarantine.yml | Flake quarantine | schedule, workflow_dispatch | {"cancel-in-progress": "true", "group": "flake-quarantine"} | 1 |
 | .github/workflows/glitchtip-ingester.yml | GlitchTip event ingester | schedule, workflow_dispatch | {"cancel-in-progress": "false", "group": "glitchtip-ingester"} | 1 |
 | .github/workflows/glitchtip-insights.yml | glitchtip-insights | schedule, workflow_dispatch | {"cancel-in-progress": "false", "group": "glitchtip-insights"} | 1 |
+| .github/workflows/gsd.yml | gsd-pins | push | {"cancel-in-progress": "false", "group": "gsd-pins-${{ github.ref }}"} | 1 |
 | .github/workflows/hotfix-r-tracker.yml | Hotfix R-counter | push | {"cancel-in-progress": "false", "group": "hotfix-r-tracker-${{ github.sha }}"} | 1 |
 | .github/workflows/labeler.yml | PR Labeler | pull_request_target | {"cancel-in-progress": "true", "group": "labeler-${{ github.event.pull_request.number }}"} | 1 |
 | .github/workflows/license-compliance.yml | License Compliance | pull_request, push | {"cancel-in-progress": "true", "group": "license-${{ github.ref }}"} | 1 |
+| .github/workflows/living-docs.yml | living-docs | push | {"cancel-in-progress": "false", "group": "living-docs-${{ github.ref }}"} | 1 |
 | .github/workflows/main-red-guard.yml | main-red-guard | pull_request | {"cancel-in-progress": "true", "group": "main-red-guard-${{ github.event.pull_request.number }}"} | 1 |
 | .github/workflows/main-sha-marker.yml | Main SHA marker | push | {"cancel-in-progress": "false", "group": "main-sha-marker-${{ github.sha }}"} | 1 |
 | .github/workflows/mutation-fixed.yml | Mutation (fixed critical paths) | pull_request, schedule, workflow_dispatch | {"cancel-in-progress": "true", "group": "mutation-fixed-${{ github.workflow }}-${{ github.ref }}"} | 2 |
@@ -56,6 +60,7 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/notify-other-failures.yml | Telegram nightly-fanout notifications | workflow_run | {"cancel-in-progress": "true", "group": "notify-other-${{ github.event.workflow_run.name }}-${{ github.event.workflow_run.head_branch }}"} | 1 |
 | .github/workflows/pentest.yml | Adversarial Pen-Test Suite | schedule, workflow_dispatch | {"cancel-in-progress": "false", "group": "pentest-${{ github.ref }}"} | 1 |
 | .github/workflows/post-ci-dispatcher.yml | Post-CI dispatcher | workflow_run | {"cancel-in-progress": "false", "group": "post-ci-dispatcher-${{ github.event.workflow_run.head_sha }}"} | 6 |
+| .github/workflows/pr-gate.yml | pr-gate | pull_request | {"cancel-in-progress": "true", "group": "pr-gate-${{ github.event.pull_request.number }}"} | 5 |
 | .github/workflows/pr-observability-summary.yml | PR observability summary | pull_request, workflow_dispatch | {"cancel-in-progress": "true", "group": "pr-observability-${{ github.event.pull_request.number \|\| github.event.inputs.pr_number }}"} | 1 |
 | .github/workflows/pr-size.yml | PR Size Labeler | pull_request | {"cancel-in-progress": "true", "group": "pr-size-${{ github.event.pull_request.number }}"} | 1 |
 | .github/workflows/pr-text-hygiene.yml | PR text hygiene | pull_request | {"cancel-in-progress": "true", "group": "pr-text-hygiene-${{ github.event.pull_request.number }}"} | 1 |
@@ -103,6 +108,8 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/bernstein-issues-decompose.yml | decompose: Implement approved issue plan<br>plan: Plan issue decomposition<br>reject-untrusted-issue: Reject untrusted issue decomposition<br>scope_gate: Require approved file scope |
 | .github/workflows/bernstein-pr-review.yml | review: Review with Bernstein |
 | .github/workflows/bisect-on-red.yml | bisect: Identify culprit PR |
+| .github/workflows/block-gsd-pins.yml | verify |
+| .github/workflows/block-living-docs.yml | check |
 | .github/workflows/branch-protection-audit.yml | audit: Branch protection audit |
 | .github/workflows/ci-gate-stub.yml | ci-gate: CI gate |
 | .github/workflows/ci-macos-nightly.yml | open-failure-issue: Open / update macOS nightly failure issue<br>test-macos-nightly: Test (macos-latest, Python ${{ matrix.python-version }}) |
@@ -126,9 +133,11 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/flake-quarantine.yml | detect-and-quarantine: Detect flaky tests and open quarantine PR |
 | .github/workflows/glitchtip-ingester.yml | ingest: Ingest GlitchTip events |
 | .github/workflows/glitchtip-insights.yml | sweep: sweep |
+| .github/workflows/gsd.yml | verify |
 | .github/workflows/hotfix-r-tracker.yml | track: Detect hotfix-begets-hotfix |
 | .github/workflows/labeler.yml | label |
 | .github/workflows/license-compliance.yml | license-check |
+| .github/workflows/living-docs.yml | check |
 | .github/workflows/main-red-guard.yml | guard: main-red-guard |
 | .github/workflows/main-sha-marker.yml | marker: Main SHA marker |
 | .github/workflows/mutation-fixed.yml | mutate: ${{ matrix.module }}<br>summary: Summary + PR comment |
@@ -138,6 +147,7 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/notify-other-failures.yml | notify |
 | .github/workflows/pentest.yml | pentest: Pen-test: ${{ github.event.inputs.suite \|\| 'all' }} |
 | .github/workflows/post-ci-dispatcher.yml | auto-heal: Auto-heal v2<br>auto-release: Auto-release<br>bernstein-ci-fix: Bernstein CI fix<br>bisect-on-red: Bisect on red<br>meta: Resolve upstream metadata<br>telegram-notify: Telegram notify |
+| .github/workflows/pr-gate.yml | automerge: automerge<br>gate: gate<br>gsd: gsd-pins block<br>living-docs: living-docs block<br>plan: plan |
 | .github/workflows/pr-observability-summary.yml | summary: Sticky observability comment |
 | .github/workflows/pr-size.yml | labeler |
 | .github/workflows/pr-text-hygiene.yml | text-hygiene: text-hygiene |
@@ -185,6 +195,8 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/bernstein-issues-decompose.yml | workflow: {"contents": "read"}<br>decompose: {"contents": "write", "issues": "write", "pull-requests": "write"}<br>plan: {"contents": "read"}<br>reject-untrusted-issue: {"issues": "write"}<br>scope_gate: {"issues": "write"} | ANTHROPIC_API_KEY, GOOGLE_API_KEY, OPENAI_API_KEY |
 | .github/workflows/bernstein-pr-review.yml | workflow: {"contents": "read", "pull-requests": "write"} | ANTHROPIC_API_KEY |
 | .github/workflows/bisect-on-red.yml | bisect: {"contents": "read", "issues": "write", "pull-requests": "write"} | - |
+| .github/workflows/block-gsd-pins.yml | workflow: {"contents": "read"} | - |
+| .github/workflows/block-living-docs.yml | workflow: {"contents": "read"} | - |
 | .github/workflows/branch-protection-audit.yml | audit: {"contents": "read"} | BRANCH_PROTECTION_AUDIT_TOKEN |
 | .github/workflows/ci-gate-stub.yml | workflow: {"contents": "read"}<br>ci-gate: {"contents": "read"} | - |
 | .github/workflows/ci-macos-nightly.yml | workflow: {"contents": "read"}<br>open-failure-issue: {"contents": "read", "issues": "write"}<br>test-macos-nightly: {"checks": "write", "contents": "read"} | GITHUB_TOKEN |
@@ -208,9 +220,11 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/flake-quarantine.yml | workflow: {"contents": "read"}<br>detect-and-quarantine: {"contents": "write", "pull-requests": "write"} | GITHUB_TOKEN |
 | .github/workflows/glitchtip-ingester.yml | workflow: {"contents": "read"}<br>ingest: {"contents": "write", "pull-requests": "write"} | GITHUB_TOKEN, GLITCHTIP_API_TOKEN |
 | .github/workflows/glitchtip-insights.yml | workflow: {"contents": "read", "issues": "write"} | GITHUB_TOKEN, GLITCHTIP_API_TOKEN |
+| .github/workflows/gsd.yml | workflow: {"contents": "read"} | - |
 | .github/workflows/hotfix-r-tracker.yml | track: {"contents": "read", "issues": "write", "pull-requests": "write"} | - |
 | .github/workflows/labeler.yml | workflow: {"contents": "read"}<br>label: {"contents": "read", "pull-requests": "write"} | GITHUB_TOKEN |
 | .github/workflows/license-compliance.yml | workflow: {"contents": "read"}<br>license-check: {"contents": "read"} | - |
+| .github/workflows/living-docs.yml | workflow: {"contents": "read"} | - |
 | .github/workflows/main-red-guard.yml | workflow: {"actions": "read", "contents": "read"}<br>guard: {"actions": "read", "contents": "read"} | - |
 | .github/workflows/main-sha-marker.yml | - | - |
 | .github/workflows/mutation-fixed.yml | workflow: {"contents": "read"}<br>mutate: {"contents": "read"}<br>summary: {"contents": "read", "pull-requests": "write"} | - |
@@ -220,6 +234,7 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 | .github/workflows/notify-other-failures.yml | workflow: {"actions": "read", "contents": "read"} | TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID |
 | .github/workflows/pentest.yml | workflow: {"contents": "read"} | - |
 | .github/workflows/post-ci-dispatcher.yml | auto-heal: {"actions": "read", "attestations": "write", "contents": "write", "id-token": "write", "pull-requests": "write"}<br>auto-release: {"contents": "write", "issues": "write"}<br>bernstein-ci-fix: {"actions": "read", "contents": "write", "issues": "write", "pull-requests": "write"}<br>bisect-on-red: {"contents": "read", "issues": "write", "pull-requests": "write"}<br>meta: {"contents": "read"}<br>telegram-notify: {"actions": "read", "contents": "read"} | GEMINI_API_KEY, GLITCHTIP_DSN, OPENROUTER_API_KEY_FREE, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID |
+| .github/workflows/pr-gate.yml | workflow: {"contents": "read"}<br>automerge: {"contents": "write", "pull-requests": "write"}<br>gate: {"contents": "read", "issues": "write", "pull-requests": "write"} | GITHUB_TOKEN |
 | .github/workflows/pr-observability-summary.yml | workflow: {"contents": "read"}<br>summary: {"contents": "read", "pull-requests": "write", "security-events": "read"} | BERNSTEIN_GLITCHTIP_TOKEN, DTRACK_TOKEN, GITHUB_TOKEN, SONAR_TOKEN |
 | .github/workflows/pr-size.yml | workflow: {"contents": "read"}<br>labeler: {"contents": "read", "issues": "write", "pull-requests": "write"} | GITHUB_TOKEN |
 | .github/workflows/pr-text-hygiene.yml | workflow: {"contents": "read", "pull-requests": "read"} | - |
@@ -257,7 +272,10 @@ after workflow changes merge and opens a squash auto-merge PR when the committed
 
 | Caller workflow | Reusable workflow calls |
 | --- | --- |
+| .github/workflows/gsd.yml | verify -> ./.github/workflows/block-gsd-pins.yml (needs: -) |
+| .github/workflows/living-docs.yml | check -> ./.github/workflows/block-living-docs.yml (needs: -) |
 | .github/workflows/post-ci-dispatcher.yml | auto-heal -> ./.github/workflows/auto-heal.yml (needs: meta)<br>auto-release -> ./.github/workflows/auto-release.yml (needs: meta)<br>bernstein-ci-fix -> ./.github/workflows/bernstein-ci-fix.yml (needs: ["meta", "auto-heal"])<br>bisect-on-red -> ./.github/workflows/bisect-on-red.yml (needs: meta)<br>telegram-notify -> ./.github/workflows/telegram-notify.yml (needs: meta) |
+| .github/workflows/pr-gate.yml | gsd -> ./.github/workflows/block-gsd-pins.yml (needs: plan)<br>living-docs -> ./.github/workflows/block-living-docs.yml (needs: plan) |
 
 ## Artifact Hand-Offs
 

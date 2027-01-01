@@ -35,8 +35,12 @@ docs/roadmap-200-tickets.md
 .vscode/
 *.swp
 
-# AI/assistant/Claude-specific tooling
-.claude/
+# AI/assistant/Claude-specific tooling — machine-local state stays ignored;
+# the ONE tracked file is the harness wiring (.claude/settings.json:
+# Living Docs SessionStart/PostToolUse hooks). GSD local installs land in
+# subdirs / settings.local.json and remain ignored (foundation/adr/0001).
+.claude/*
+!.claude/settings.json
 
 # Package and dependency caches
 node_modules/
@@ -44,8 +48,15 @@ node_modules/
 .ruff_cache/
 .mypy_cache/
 
-# Bernstein workspace state — .sdd must NEVER be committed to git (CI enforced)
-.sdd/
+# Bernstein workspace state — .sdd runtime state must NEVER be committed
+# to git (CI enforced). Sole exception: curated agents-md overlays under
+# .sdd/agents-md/*.md — configuration (the canonical source of custom
+# AGENTS.md sections via `bernstein agents-md sync`), not state. CI's
+# tracked-.sdd assertion carves out exactly that path (foundation/adr/0002).
+.sdd/*
+!.sdd/agents-md/
+.sdd/agents-md/*
+!.sdd/agents-md/*.md
 
 # MkDocs build output
 site/
@@ -153,3 +164,23 @@ docs/**/RAG-*.md
 # mutmut 3 working tree (./mutants/) and mutation-test cache (.mutmut-cache)
 mutants/
 .mutmut-cache
+
+# --- Agentic harness foundation (arena-pattern: Living Docs + GSD) ---
+# Pinned tools regenerate these trees from .agents/*.version via
+# scripts/bootstrap-living-docs.sh / scripts/bootstrap-gsd.sh; generated
+# install trees and GSD workflow state are never committed
+# (foundation/adr/0001). The only tracked file under .claude/ is
+# settings.json (see above).
+.living-docs/bin/
+target/
+.pi/
+.codex/
+.planning/
+.gsd/
+.gsd-backups/
+.project/
+.gsd-path/
+.agents/skills/gsd-path*/
+.agents/skills/path/
+.gsd-atlas/
+*.gsd-atlas-backup

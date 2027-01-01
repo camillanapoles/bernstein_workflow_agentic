@@ -1,0 +1,4 @@
+v1.26.0
+commit: c155d2a20a4fab25fece28eb36655259b918cd8d
+source: https://github.com/open-gsd/gsd-core.git
+package: @opengsd/gsd-core@1.26.0

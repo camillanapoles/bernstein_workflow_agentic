@@ -1,0 +1,4 @@
+v0.1.0-alpha.1
+commit: 28fce20feea1395b1910229a14063549fac3aecf
+source: https://github.com/open-gsd/gsd-atlas.git
+package: @opengsd/gsd-atlas@0.1.0-alpha.1

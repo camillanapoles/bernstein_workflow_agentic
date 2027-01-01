@@ -1,0 +1,4 @@
+v0.2.4
+commit: 3c899b859675f015972ba323b485d709d7db93a5
+source: https://github.com/open-gsd/gsd-browser.git
+package: @opengsd/gsd-browser@0.2.4

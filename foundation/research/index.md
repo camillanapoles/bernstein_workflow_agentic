@@ -1,0 +1,7 @@
+# Research
+
+Dated, sourced snapshots of external evidence. One file per research session;
+the authoritative source list of each note is its own `# References` — see
+also the [general references roll-up](references.md).
+
+* [0001 — arena-pattern harness survey and sandbox install evidence](0001-arena-pattern-harness-survey.md) - Accepted
