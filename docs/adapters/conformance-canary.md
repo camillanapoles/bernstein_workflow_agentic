@@ -72,12 +72,12 @@ one upstream regression away from failing without warning.
 | Adapter | Binary | Last-green version | Verified | Receipt |
 |---|---|---|---|---|
 | agy | `agy` | 1.0.0 | 2026-07-11T05:57:23Z | `006fb946868d` |
-| claude | `claude` | 2.1.212 | 2026-07-17T07:10:19Z | `34bdc4899fa4` |
-| codex | `codex` | 0.144.5 | 2026-07-17T07:10:19Z | `3e470313f9ec` |
-| copilot | `copilot` | 1.0.71 | 2026-07-17T07:10:19Z | `a5ded4092349` |
-| gemini | `gemini` | 0.51.0 | 2026-07-17T07:10:19Z | `5799d19eba74` |
-| opencode | `opencode` | 1.18.3 | 2026-07-17T07:10:19Z | `cb48ced6635e` |
-| qwen | `qwen` | 0.19.11 | 2026-07-17T07:10:19Z | `13a2edf1b3cd` |
+| claude | `claude` | 2.1.358 | 2027-01-02T11:52:06Z | `4655c48f811d` |
+| codex | `codex` | 0.180.0 | 2027-01-02T11:52:06Z | `8e4530273b69` |
+| copilot | `copilot` | 1.0.129 | 2027-01-02T11:52:06Z | `af1336f8c107` |
+| gemini | `gemini` | 0.74.1 | 2027-01-02T11:52:06Z | `cdae6a411301` |
+| opencode | `opencode` | 1.19.6 | 2027-01-02T11:52:06Z | `8b522ccfd9dd` |
+| qwen | `qwen` | 0.36.1 | 2027-01-02T11:52:06Z | `50d4b5a875b4` |
 <!-- last-green:end -->
 
 ## Operator knobs
